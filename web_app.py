@@ -3,6 +3,7 @@ from dotenv import load_dotenv
 from datetime import datetime
 import streamlit as st
 import os
+import json
 
 load_dotenv()
 
@@ -68,19 +69,30 @@ User request:
 
 
 def save_history(mode, user_input, ai_response):
-    with open("history.txt", "a", encoding="utf-8") as file:
-        file.write("\n" + "=" * 50 + "\n")
-        file.write(f"Time: {datetime.now()}\n")
-        file.write(f"Mode: {mode}\n\n")
-        file.write(f"User Input:\n{user_input}\n\n")
-        file.write(f"AI Response:\n{ai_response}\n")
+    new_entry = {
+        "time": str(datetime.now()),
+        "mode": mode,
+        "user_input": user_input,
+        "ai_response": ai_response
+    }
+
+    try:
+        with open("history.json", "r", encoding="utf-8") as file:
+            history = json.load(file)
+    except FileNotFoundError:
+        history = []
+
+    history.append(new_entry)
+
+    with open("history.json", "w", encoding="utf-8") as file:
+        json.dump(history, file, indent=4)
 
 def load_history():
     try:
-        with open("history.txt", "r", encoding="utf-8") as file:
-            return file.read()
+        with open("history.json", "r", encoding="utf-8") as file:
+            return json.load(file)
     except FileNotFoundError:
-        return ""
+        return []
 
 st.sidebar.title("Navigation")
 
@@ -122,11 +134,35 @@ if st.button("Run AI Tool"):
         st.success("Saved to history.")
 
 elif page == "History":
-    st.title("History")
+    st.title("History Dashboard")
 
     history = load_history()
 
-    if history.strip() == "":
+    if len(history) == 0:
         st.info("No history yet. Use an AI tool first.")
     else:
-        st.text_area("Saved History", history, height=500)
+        st.metric("Total Saved Tasks", len(history))
+
+        modes = sorted(set(entry["mode"] for entry in history))
+
+        selected_mode = st.selectbox(
+            "Filter by mode:",
+            ["All"] + modes
+        )
+
+        if selected_mode == "All":
+            filtered_history = history
+        else:
+            filtered_history = [
+                entry for entry in history if entry["mode"] == selected_mode
+            ]
+
+        st.write(f"Showing {len(filtered_history)} saved entries.")
+
+        for entry in reversed(filtered_history):
+            with st.expander(f"{entry['mode']} - {entry['time']}"):
+                st.subheader("User Input")
+                st.write(entry["user_input"])
+
+                st.subheader("AI Response")
+                st.write(entry["ai_response"])

@@ -94,6 +94,10 @@ def load_history():
     except FileNotFoundError:
         return []
 
+def clear_history():
+    with open("history.json", "w", encoding="utf-8") as file:
+        json.dump([], file, indent=4)
+
 st.sidebar.title("Navigation")
 
 page = st.sidebar.radio(
@@ -105,38 +109,43 @@ if page == "AI Tools":
     st.title("AI Workspace")
     st.write("Choose a tool, enter your request, and get an AI-powered response.")
 
-mode = st.selectbox(
-    "Choose a mode:",
-    ["General Chat", "Summarize", "Brainstorm", "Rewrite", "Study Helper"]
-)
+    mode = st.selectbox(
+        "Choose a mode:",
+        ["General Chat", "Summarize", "Brainstorm", "Rewrite", "Study Helper"]
+    )
 
-user_input = st.text_area("Enter your request:")
+    user_input = st.text_area("Enter your request:")
 
-if st.button("Run AI Tool"):
-    if user_input.strip() == "":
-        st.warning("Please enter a request first.")
-    else:
-        prompt = get_prompt(mode, user_input)
+    if st.button("Run AI Tool"):
+        if user_input.strip() == "":
+            st.warning("Please enter a request first.")
+        else:
+            prompt = get_prompt(mode, user_input)
 
-        with st.spinner("Thinking..."):
-            response = client.responses.create(
-                model="gpt-4.1-mini",
-                input=prompt
-            )
+            with st.spinner("Thinking..."):
+                response = client.responses.create(
+                    model="gpt-4.1-mini",
+                    input=prompt
+                )
 
-        ai_response = response.output_text
+            ai_response = response.output_text
 
-        st.subheader("AI Response")
-        st.write(ai_response)
+            st.subheader("AI Response")
+            st.write(ai_response)
 
-        save_history(mode, user_input, ai_response)
+            save_history(mode, user_input, ai_response)
 
-        st.success("Saved to history.")
+            st.success("Saved to history.")
 
 elif page == "History":
     st.title("History Dashboard")
 
     history = load_history()
+
+    if st.button("Clear History"):
+        clear_history()
+        st.success("History cleared.")
+        st.rerun()
 
     if len(history) == 0:
         st.info("No history yet. Use an AI tool first.")
